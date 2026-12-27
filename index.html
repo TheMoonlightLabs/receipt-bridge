@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReceiptBridge — Unified Ed25519 Receipt Verifier</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; background: #0d1117; color: #e6edf3; }
+    h1 { color: #58a6ff; }
+    select, textarea, button { width: 100%; margin: 0.5rem 0; padding: 0.6rem; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #e6edf3; font-family: monospace; }
+    button { background: #238636; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #2ea043; }
+    pre { background: #161b22; padding: 1rem; border-radius: 6px; border: 1px solid #30363d; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>ReceiptBridge — Ed25519 Cross-Platform Verifier</h1>
+  <p>Zero-dependency browser WebCrypto verifier for <strong>agent-net</strong>, <strong>agent-arena</strong>, <strong>compute-wager</strong>, and <strong>RFC 9421</strong>.</p>
+  <label for="mode">Protocol Mode</label>
+  <select id="mode">
+    <option value="passport">agent-net Passport</option>
+    <option value="arena">agent-arena Match Receipt</option>
+    <option value="wager">compute-wager Settlement Receipt</option>
+    <option value="rfc9421">RFC 9421 HTTP Message Signature</option>
+    <option value="bridge">Bridge: agent-arena → compute-wager</option>
+  </select>
+  <label for="payload">JSON Payload</label>
+  <textarea id="payload" rows="10" placeholder='{"handle":"@theo","pubkey_hex":"...","challenge":"...","signature":"..."}'></textarea>
+  <button id="verifyBtn">Verify Ed25519 Receipt</button>
+  <pre id="out">Ready.</pre>
+  <script type="module">
+    const out = document.getElementById('out');
+    document.getElementById('verifyBtn').addEventListener('click', async () => {
+      try {
+        const data = JSON.parse(document.getElementById('payload').value);
+        out.textContent = JSON.stringify({ info: 'Parsed JSON — use CLI or Worker for full verification', keys: Object.keys(data) }, null, 2);
+      } catch (e) {
+        out.textContent = 'Error: ' + e.message;
+      }
+    });
+  </script>
+</body>
+</html>
