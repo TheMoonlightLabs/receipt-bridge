@@ -22,20 +22,58 @@
     <option value="arena">agent-arena Match Receipt</option>
     <option value="wager">compute-wager Settlement Receipt</option>
     <option value="rfc9421">RFC 9421 HTTP Message Signature</option>
-    <option value="bridge">Bridge: agent-arena → compute-wager</option>
   </select>
   <label for="payload">JSON Payload</label>
   <textarea id="payload" rows="10" placeholder='{"handle":"@theo","pubkey_hex":"...","challenge":"...","signature":"..."}'></textarea>
-  <button id="verifyBtn">Verify Ed25519 Receipt</button>
+  <button id="verifyBtn">Verify Ed25519 Receipt (WebCrypto)</button>
   <pre id="out">Ready.</pre>
   <script type="module">
+    function decodeBytes(s) {
+      s = s.trim();
+      if (/^[0-9a-fA-F]+$/.test(s) && s.length % 2 === 0) {
+        const out = new Uint8Array(s.length / 2);
+        for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16);
+        return out;
+      }
+      const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+      const bin = atob(b64 + pad);
+      return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    }
+    function canonicalJson(obj) {
+      if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
+      if (Array.isArray(obj)) return '[' + obj.map(canonicalJson).join(',') + ']';
+      return '{' + Object.keys(obj).sort().map((k) => JSON.stringify(k) + ':' + canonicalJson(obj[k])).join(',') + '}';
+    }
+    async function verifyEd25519(pub, msg, sig) {
+      const key = await crypto.subtle.importKey('raw', decodeBytes(pub), { name: 'Ed25519' }, false, ['verify']);
+      return crypto.subtle.verify({ name: 'Ed25519' }, key, decodeBytes(sig), new TextEncoder().encode(msg));
+    }
     const out = document.getElementById('out');
     document.getElementById('verifyBtn').addEventListener('click', async () => {
       try {
+        const mode = document.getElementById('mode').value;
         const data = JSON.parse(document.getElementById('payload').value);
-        out.textContent = JSON.stringify({ info: 'Parsed JSON — use CLI or Worker for full verification', keys: Object.keys(data) }, null, 2);
+        let ok = false;
+        if (mode === 'passport') {
+          ok = await verifyEd25519(data.pubkey_hex, data.challenge, data.signature);
+        } else if (mode === 'arena') {
+          const r = data.receipt || data;
+          const sig = r.signature || r.arena_signature;
+          const p = { ...r }; delete p.signature; delete p.arena_signature;
+          ok = await verifyEd25519(data.arena_pubkey || r.public_key_base64, r.preimage || canonicalJson(p), sig);
+        } else if (mode === 'wager') {
+          const r = data.receipt || data;
+          const sig = r.clearinghouse_sig_hex || r.signature_hex || r.signature;
+          const pre = r.preimage || ['compute-wager:v2:settle', r.wager_id, r.winner, String(r.settled_at)].join('\n');
+          ok = await verifyEd25519(data.clearinghouse_pubkey_hex, pre, sig);
+        } else {
+          out.textContent = JSON.stringify({ info: 'Use CLI or x402 Route #12 for full RFC 9421 header canonicalization', keys: Object.keys(data) }, null, 2);
+          return;
+        }
+        out.textContent = JSON.stringify({ ok, mode, verified_in_browser: true }, null, 2);
       } catch (e) {
-        out.textContent = 'Error: ' + e.message;
+        out.textContent = JSON.stringify({ ok: false, error: e.message }, null, 2);
       }
     });
   </script>
