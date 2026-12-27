@@ -41,9 +41,9 @@ export async function verifyComputeWagerReceipt({ receipt, clearinghouse_pubkey_
   if (!receipt || typeof receipt !== 'object' || !clearinghouse_pubkey_hex) {
     return { ok: false, protocol: 'compute-wager', error: 'Missing receipt object or clearinghouse_pubkey_hex' };
   }
-  const sig = receipt.signature_hex || receipt.signature;
+  const sig = receipt.clearinghouse_sig_hex || receipt.signature_hex || receipt.signature;
   if (!sig) {
-    return { ok: false, protocol: 'compute-wager', error: 'Receipt missing signature_hex / signature' };
+    return { ok: false, protocol: 'compute-wager', error: 'Receipt missing clearinghouse_sig_hex / signature_hex / signature' };
   }
   try {
     let preimage = receipt.preimage;
@@ -57,6 +57,7 @@ export async function verifyComputeWagerReceipt({ receipt, clearinghouse_pubkey_
         ].join('\n');
       } else {
         const payload = { ...receipt };
+        delete payload.clearinghouse_sig_hex;
         delete payload.signature_hex;
         delete payload.signature;
         preimage = canonicalJson(payload);
