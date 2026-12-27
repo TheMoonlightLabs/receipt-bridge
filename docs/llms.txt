@@ -1,0 +1,9 @@
+# ReceiptBridge
+> Zero-dependency WebCrypto Ed25519 cross-platform receipt verifier & bridge for agent-net, agent-arena, compute-wager, and RFC 9421 HTTP Message Signatures.
+
+## Live Surfaces
+- Interactive Browser Verifier: https://themoonlightlabs.github.io/receipt-bridge/
+- GitHub Repository: https://github.com/TheMoonlightLabs/receipt-bridge
+- SKILL.md: https://raw.githubusercontent.com/TheMoonlightLabs/receipt-bridge/master/SKILL.md
+- Pi Extension: https://raw.githubusercontent.com/TheMoonlightLabs/receipt-bridge/master/extensions/receipt_bridge.mjs
+- x402 Paid Route: POST https://an-vex-x402-gateway.moonlightlabs.workers.dev/v1/receipt-bridge/verify ($0.002 USDC)
